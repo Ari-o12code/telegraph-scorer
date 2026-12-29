@@ -1,11 +1,11 @@
 #!/bin/bash
-# Runs setup.sh and remove.sh on a clean Mac against a local copy of the Worker.
-# Usage: mac/test.sh path/to/scorer-mac.tar.gz (needs Node)
+# Runs the published setup command and remove.sh on a clean Mac, against a local
+# copy of the Worker. Usage: mac/test.sh COMMIT (needs Node)
 set -euo pipefail
 cd "$(dirname "$0")/.."
-archive=$1 port=8799 dir=$HOME/.telegraph-scorer
-export SCORER_URL=http://127.0.0.1:$port SCORER_ARCHIVE_SHA
-SCORER_ARCHIVE_SHA=$(shasum -a 256 "$archive" | cut -d' ' -f1)
+port=8799 dir=$HOME/.telegraph-scorer
+setup=https://raw.githubusercontent.com/Ari-o12code/telegraph-scorer/$1/mac/setup.sh
+export SCORER_URL=http://127.0.0.1:$port
 work=$(mktemp -d)
 
 worker() {
@@ -35,16 +35,13 @@ worker
 wait_for 60 '"ok":false'
 snapshot >"$work/before"
 
-mkdir -p "$dir"
-touch "$dir/.made-by-setup"
-cp "$archive" "$dir/scorer-mac.tar.gz"
 # Stands in for pasting the key into Cloudflare.
 (
   until [[ -s $dir/key ]]; do sleep 1; done
   sleep 3
   worker --var "KEY:$(cat "$dir/key")"
 ) &
-time bash mac/setup.sh
+time /bin/bash -c "$(curl -fsSL "$setup")"
 
 echo "== awake, and listening on nothing"
 pid=$(pgrep -f "^$dir/scorer")
@@ -61,7 +58,7 @@ wait_for 240 '"ok":true'
 
 echo "== a second run changes nothing"
 key=$(cat "$dir/key")
-bash mac/setup.sh >/dev/null
+/bin/bash -c "$(curl -fsSL "$setup")" >/dev/null
 [[ $(cat "$dir/key") == "$key" ]]
 
 echo "== removal"

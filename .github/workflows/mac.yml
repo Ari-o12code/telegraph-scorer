@@ -6,6 +6,10 @@ on:
         description: Build again before testing
         type: boolean
         default: false
+      commit:
+        description: Commit whose setup command is tested
+        type: string
+        required: true
 permissions:
   contents: read
 env:
@@ -51,5 +55,6 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
-      - run: curl -fsSLO "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/mac-build/scorer-mac.tar.gz"
-      - run: bash mac/test.sh scorer-mac.tar.gz
+      - run: bash mac/test.sh "$COMMIT"
+        env:
+          COMMIT: ${{ inputs.commit }}
