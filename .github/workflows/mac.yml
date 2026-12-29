@@ -1,6 +1,11 @@
 name: Mac build
 on:
   workflow_dispatch:
+    inputs:
+      build:
+        description: Build again before testing
+        type: boolean
+        default: false
 permissions:
   contents: read
 env:
@@ -8,6 +13,7 @@ env:
 jobs:
   # Builds the server and commits it to the mac-build branch, where setup.sh gets it.
   build:
+    if: ${{ inputs.build }}
     runs-on: macos-15
     timeout-minutes: 10
     permissions:
@@ -38,7 +44,7 @@ jobs:
   # Sets the build up, uses it and removes it on a clean machine.
   test:
     needs: build
-    if: ${{ !github.event.repository.private }}
+    if: ${{ !cancelled() && needs.build.result != 'failure' && !github.event.repository.private }}
     runs-on: macos-15
     timeout-minutes: 30
     steps:

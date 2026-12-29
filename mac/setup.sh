@@ -7,8 +7,8 @@ set -euo pipefail
 
 main() {
   local address=${SCORER_URL:-https://telegraph-scorer.plain-checks.workers.dev}
-  local archive=${SCORER_ARCHIVE:-https://github.com/Ari-o12code/telegraph-scorer/releases/download/mac-1/scorer-mac.tar.gz}
-  local archive_sha=${SCORER_ARCHIVE_SHA:-ARCHIVE_SHA256}
+  local archive=${SCORER_ARCHIVE:-https://raw.githubusercontent.com/Ari-o12code/telegraph-scorer/eac6a5733bb1b963143ddda09cecbd63c3348321/scorer-mac.tar.gz}
+  local archive_sha=${SCORER_ARCHIVE_SHA:-7e067d66338d384993fe3f65aa0af2a40ff54cabfd7589d6955b1d8097e7f896}
   local model=https://github.com/telegraphprotocol/telegraph-foundation/releases/download/minicheck-deberta-v3-large-512-with-ref-v1-with-training-base
   local dir=$HOME/.telegraph-scorer label=com.telegraph-scorer
   local plist=$HOME/Library/LaunchAgents/$label.plist
