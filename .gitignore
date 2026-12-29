@@ -1,0 +1,6 @@
+/foundation/
+/bin/
+/out/
+*.zip
+node_modules/
+.wrangler/
