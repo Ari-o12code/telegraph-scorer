@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.telegraph-scorer</string>
+  <!-- caffeinate keeps the Mac awake only while the scorer runs. -->
+  <key>ProgramArguments</key>
+  <array>
+    <string>/usr/bin/caffeinate</string>
+    <string>-is</string>
+    <string>@DIR@/scorer</string>
+    <string>-package</string><string>@DIR@/VULNERABILITY_TRIAGE.safetensors</string>
+    <string>-foundation</string><string>@DIR@/foundation</string>
+    <string>-key</string><string>@DIR@/key</string>
+    <string>-connect</string><string>@ADDRESS@</string>
+  </array>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+  <key>ThrottleInterval</key><integer>15</integer>
+  <key>ProcessType</key><string>Interactive</string>
+  <key>WorkingDirectory</key><string>@DIR@</string>
+  <key>StandardOutPath</key><string>@DIR@/scorer.log</string>
+  <key>StandardErrorPath</key><string>@DIR@/scorer.log</string>
+</dict>
+</plist>
