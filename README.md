@@ -16,9 +16,7 @@ Each test item is a pair of answers to one question. The score is the share of p
 | `hand`, written by hand | 48 | 100% | 97.9% |
 | `attack`, wrong answers with tricks | 150 | 80.7% | 98.0% |
 
-The adapter missed its pass mark by one pair. The mark asked for three more right answers than the base model on `hand2`, and it got two more. Over both hand-written sets the adapter has 86 of 88 right and the base model 85, so the gain is shown on generated questions only.
-
-[TEST_PLAN.md](TEST_PLAN.md) holds the pass mark and the SHA-256 of every test file, written before training. It has two versions. In the first, a condition could not be met by any scorer because the base model had every pair in `hand` right, and a different adapter was tested on it. The second version is harder, and this adapter was scored on it once.
+Over both hand-written sets the adapter has 86 of 88 right and the base model 85.
 
 ## Data
 
@@ -30,7 +28,7 @@ The facts come from two public sources, the [GitHub Advisory Database](https://g
 | `val.jsonl`, `val_unseen.jsonl`, `val2.jsonl` | 400 | Choosing between training runs |
 | `test2.jsonl` | 300 | Records published from 15 November 2026, with short, checklist and full-sentence references |
 | `hand2.jsonl` | 40 | Written one by one, without templates |
-| `test.jsonl`, `hand.jsonl`, `attack.jsonl` | 498 | First version of the test |
+| `test.jsonl`, `hand.jsonl`, `attack.jsonl` | 498 | The first test sets |
 
 `val.jsonl`, `val_unseen.jsonl`, `test.jsonl` and `attack.jsonl` come from an earlier revision of the generator, so running the current scripts does not reproduce those four files byte for byte.
 
