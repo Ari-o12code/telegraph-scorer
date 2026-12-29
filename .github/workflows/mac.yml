@@ -1,9 +1,8 @@
 name: Mac build
 on:
-  push:
-    tags: ["mac-*"]
+  workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 jobs:
   build:
     runs-on: macos-15
@@ -28,7 +27,9 @@ jobs:
           codesign -v out/pack/scorer && otool -L out/pack/scorer
       - name: Set up, use and remove it on this machine
         run: bash mac/test.sh out/scorer-mac.tar.gz
-      - name: Publish the build
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" out/scorer-mac.tar.gz --title "$GITHUB_REF_NAME" --notes "Mac build of the scoring server for Apple Silicon."
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: scorer-mac
+          path: out/scorer-mac.tar.gz
+          compression-level: 0
+          retention-days: 14
