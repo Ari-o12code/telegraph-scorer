@@ -1,0 +1,16 @@
+{
+  "name": "telegraph-scorer",
+  "main": "index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "send_metrics": false,
+  "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } },
+  "durable_objects": { "bindings": [{ "name": "LINK", "class_name": "Link" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Link"] }],
+  "ratelimits": [
+    { "name": "CALLER_LIMIT", "namespace_id": "7301", "simple": { "limit": 20, "period": 60 } },
+    { "name": "TOTAL_LIMIT", "namespace_id": "7302", "simple": { "limit": 60, "period": 60 } },
+    { "name": "CONNECT_LIMIT", "namespace_id": "7303", "simple": { "limit": 30, "period": 60 } }
+  ]
+}
