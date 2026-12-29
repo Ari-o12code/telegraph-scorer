@@ -129,3 +129,9 @@ func TestCutOffRunGivesNoVerdict(t *testing.T) {
 		t.Fatalf("got %s", w.Body)
 	}
 }
+
+func TestHashSpelling(t *testing.T) {
+	if other("", "ab") || other("AB", "ab") || other("0xab", "ab") || !other("ac", "ab") {
+		t.Fatal("only a different hash may be refused")
+	}
+}

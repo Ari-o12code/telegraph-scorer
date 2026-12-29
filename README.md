@@ -70,7 +70,7 @@ curl -s http://127.0.0.1:8080/runnable -d '{"batch":[{"tokens":[1,100,200,2]}]}'
 
 The registered endpoint runs the same server on a Mac. The Mac opens one outgoing connection to a Cloudflare Worker in `worker/`, which has the public address and passes scoring requests down that connection, so the Mac accepts no connections from the internet. The Worker accepts bodies up to 1 MiB and limits how often each caller can ask.
 
-`mac/setup.sh` installs the server on Apple Silicon without admin rights, compares 30 scores with their expected bits, and starts it. `mac/remove.sh` deletes everything the setup added. The `Mac build` workflow runs both scripts on a clean machine before it publishes a build.
+`mac/setup.sh` installs the server on Apple Silicon without admin rights, compares 30 scores with their expected bits, and starts it. `mac/remove.sh` deletes everything the setup added. The `Mac build` workflow builds the server and runs both scripts on a clean machine.
 
 ## Limitations
 

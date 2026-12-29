@@ -36,7 +36,7 @@ const (
 	maxBody        = 1 << 20
 	maxBatch       = 100
 	maxTokens      = 512 // what the adapter was packaged for
-	maxWaiting     = 4
+	maxWaiting     = 8   // a batch can arrive twice after a reconnection
 	maxCached      = 5000
 	firstBeat      = 60 * time.Second
 	beatEvery      = 10 * time.Second
@@ -118,6 +118,11 @@ func (s *server) score(ctx context.Context, ids []int64) result {
 	return result{Score: &bits}
 }
 
+// other reports whether a request names a different hash than want.
+func other(got, want string) bool {
+	return got != "" && !strings.EqualFold(strings.TrimPrefix(got, "0x"), want)
+}
+
 func fail(w http.ResponseWriter, code int, msg string) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(code)
@@ -147,7 +152,7 @@ func (s *server) runnable(w http.ResponseWriter, r *http.Request) {
 	}
 	// Another adapter or foundation would be rejected anyway, so refuse before
 	// spending any compute on it.
-	if (req.AdapterHash != "" && req.AdapterHash != s.hash) || (req.FoundationHash != "" && req.FoundationHash != foundationHash) {
+	if other(req.AdapterHash, s.hash) || other(req.FoundationHash, foundationHash) {
 		fail(w, http.StatusConflict, "this endpoint runs another adapter or foundation")
 		return
 	}
