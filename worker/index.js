@@ -2,11 +2,19 @@
 // WebSocket to /connect, and scoring requests are passed down that connection,
 // so the machine itself accepts nothing from the internet.
 import { DurableObject } from "cloudflare:workers";
+import registerPage from "./register.html";
 
 const MAX_BODY = 1 << 20;
 const MAX_REPLY = 64 << 10;
 const MAX_JOBS = 4;
 const SECOND = 1000;
+
+const PAGE_HEADERS = {
+  "Content-Type": "text/html; charset=utf-8",
+  "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+  "Referrer-Policy": "no-referrer",
+  "X-Content-Type-Options": "nosniff",
+};
 
 const reply = (status, error) =>
   Response.json({ error }, {
@@ -147,6 +155,7 @@ export default {
       if (request.headers.get("Upgrade") !== "websocket") return reply(426, "WebSocket only");
       return link.fetch(request);
     }
+    if (route === "GET /register") return new Response(registerPage, { headers: PAGE_HEADERS });
     if (route !== "POST /runnable" && route !== "GET /health") return reply(404, "not found");
     if (!(await env.CALLER_LIMIT.limit({ key: caller })).success || !(await env.TOTAL_LIMIT.limit({ key: "all" })).success) {
       return reply(429, "too many requests");

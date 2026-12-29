@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<meta name="robots" content="noindex">
+<title>Register the Scorer</title>
+<style>
+  body { font: 16px/1.5 system-ui; max-width: 44rem; margin: 2rem auto; padding: 0 1rem; }
+  label { display: block; margin: .8rem 0; }
+  input { width: 100%; padding: .5rem; font: 14px ui-monospace, monospace; box-sizing: border-box; }
+  button { font: inherit; padding: .5rem 1rem; }
+  li { margin: .6rem 0; }
+  pre { white-space: pre-wrap; word-break: break-all; background: #f3f3f3; padding: 1rem; min-height: 3rem; }
+</style>
+<h1>Register the Scorer</h1>
+<p>Sepolia test network only. Your wallet asks you before every step, and this page never sees your key.</p>
+<label>Adapter file<input id="file" readonly value="https://raw.githubusercontent.com/Ari-o12code/telegraph-scorer/f2847b6dd51b385fc95d90f3c1ef6331a6661407/adapter/VULNERABILITY_TRIAGE.safetensors"></label>
+<label>Adapter hash (keccak256)<input id="hash" readonly value="0xe32d14509061cecb9996a698d64dbb60cd4f7a6f60e655a4f4b21c8009dd8811"></label>
+<label>Runnable address<input id="run" readonly></label>
+<ol>
+  <li><button id="connect">Connect Wallet</button></li>
+  <li><button id="allow">Allow the $0.10 Test Bond</button></li>
+  <li><button id="check">Check</button> Free, sends nothing.</li>
+  <li><button id="register" disabled>Register</button></li>
+</ol>
+<pre id="log"></pre>
+<script>
+const DIAMOND = "0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b";
+const USDC = "0xcc194e1a843B658526D0D5C431f670028582Ae17";
+const INTENT = "VULNERABILITY_TRIAGE";
+const SEPOLIA = "0xaa36a7";
+const BOND = 100000n;
+const APPROVE = "0x095ea7b3";
+const ALLOWANCE = "0xdd62ed3e";
+const BALANCE = "0x70a08231";
+const REGISTER = "0xc4feb8ed"; // registerWasm(bytes32,string,string,address,string)
+const REGISTERED = "0xb529fba68e46ac26f9318cb2336fd18fffe607626bd946ebe098d08ae05e6a18";
+
+const word = (v) => BigInt(v).toString(16).padStart(64, "0");
+const text = (s) => {
+  const hex = [...new TextEncoder().encode(s)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  return word(hex.length / 2) + hex.padEnd(Math.ceil(hex.length / 64) * 64, "0");
+};
+function encodeRegister(hash, file, intent, fee, run) {
+  const parts = [text(file), text(intent), text(run)];
+  const at = [160, 160 + parts[0].length / 2, 160 + (parts[0].length + parts[1].length) / 2].map(word);
+  return REGISTER + hash.slice(2) + at[0] + at[1] + word(fee) + at[2] + parts.join("");
+}
+
+const $ = (id) => document.getElementById(id);
+const log = (line) => { $("log").textContent += line + "\n"; };
+const rpc = (method, params = []) => window.ethereum.request({ method, params });
+const read = async (to, selector, ...args) =>
+  BigInt(await rpc("eth_call", [{ to, data: selector + args.map(word).join("") }, "latest"]));
+let me = "";
+let checked = "";
+$("run").value = location.origin + "/runnable";
+
+async function ready() {
+  if (!me) throw Error("Connect your wallet first.");
+  if (await rpc("eth_chainId") !== SEPOLIA) throw Error("Switch your wallet to Sepolia.");
+  const [account] = await rpc("eth_accounts");
+  if (account?.toLowerCase() !== me.toLowerCase()) throw Error("The wallet changed. Connect again.");
+}
+
+async function send(to, data, name) {
+  const hash = await rpc("eth_sendTransaction", [{ from: me, to, data }]);
+  log(`${name} sent: ${hash}`);
+  for (let i = 0; i < 90; i++) {
+    const receipt = await rpc("eth_getTransactionReceipt", [hash]);
+    if (receipt) {
+      if (receipt.status !== "0x1") throw Error(`${name} failed on chain.`);
+      log(`${name} confirmed.`);
+      return receipt;
+    }
+    await new Promise((r) => setTimeout(r, 3000));
+  }
+  throw Error(`${name} is still waiting. Do not send it again, check it in your wallet.`);
+}
+
+const call = () => encodeRegister($("hash").value, $("file").value, INTENT, me, $("run").value);
+
+function step(id, run) {
+  $(id).onclick = async () => {
+    $(id).disabled = true;
+    let again = true;
+    try {
+      if (!window.ethereum) throw Error("No wallet found in this browser.");
+      if (id !== "connect") await ready();
+      again = (await run()) !== false;
+    } catch (e) {
+      log("Stopped: " + (e?.data?.message || e?.message || e));
+    }
+    $(id).disabled = !again;
+  };
+}
+
+step("connect", async () => {
+  [me] = await rpc("eth_requestAccounts");
+  if (await rpc("eth_chainId") !== SEPOLIA) await rpc("wallet_switchEthereumChain", [{ chainId: SEPOLIA }]);
+  const eth = Number(BigInt(await rpc("eth_getBalance", [me, "latest"]))) / 1e18;
+  const usdc = Number(await read(USDC, BALANCE, me)) / 1e6;
+  log(`Connected ${me}. ${eth.toFixed(4)} test ETH, ${usdc} test USDC.`);
+});
+step("allow", async () => {
+  if (await read(USDC, ALLOWANCE, me, DIAMOND) >= BOND) return log("Already allowed.");
+  await send(USDC, APPROVE + word(DIAMOND) + word(BOND), "Bond permission");
+});
+step("check", async () => {
+  const health = await (await fetch("/health")).json();
+  if (!health.ok || "0x" + health.adapter_hash !== $("hash").value) throw Error("The scorer is not connected. Run the setup command on the Mac first.");
+  const data = call();
+  const id = BigInt(await rpc("eth_call", [{ from: me, to: DIAMOND, data }, "latest"]));
+  checked = data;
+  $("register").disabled = false;
+  log(`Check passed. It would be registration ${id}.`);
+});
+step("register", async () => {
+  const data = call();
+  if (data !== checked) throw Error("Something changed. Press Check again.");
+  checked = "";
+  const receipt = await send(DIAMOND, data, "Registration");
+  const event = receipt.logs.find((l) => l.address.toLowerCase() === DIAMOND.toLowerCase() && l.topics[0] === REGISTERED);
+  log(event ? `Registered. The registration ID is ${BigInt(event.topics[1])}. Keep it for the entry form.` : "Registered, but the ID was not in the receipt.");
+  return false;
+});
+</script>
+</html>

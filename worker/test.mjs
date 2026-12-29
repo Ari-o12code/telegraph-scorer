@@ -41,7 +41,7 @@ function machine(onJob, key = KEY) {
   });
 }
 
-test("only the two public routes exist", async () => {
+test("other routes do not exist", async () => {
   for (const [method, path] of [["GET", "/"], ["GET", "/runnable"], ["POST", "/health"], ["PUT", "/connect"], ["GET", "/../key"]]) {
     assert.equal((await fetch(url + path, { method })).status, 404);
   }
@@ -122,4 +122,10 @@ test("one caller cannot flood the scorer", async () => {
   const codes = await Promise.all(Array.from({ length: 30 }, () => fetch(`${url}/health`, { headers: ip(99) }).then((r) => r.status)));
   assert.ok(codes.includes(429));
   ws.close();
+});
+
+test("the registration page cannot be framed", async () => {
+  const res = await fetch(`${url}/register`);
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get("Content-Security-Policy"), /frame-ancestors 'none'/);
 });

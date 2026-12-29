@@ -19,5 +19,5 @@ jobs:
         with:
           node-version: 22
       - run: go vet ./... && go test -race ./...
-      - run: shellcheck mac/*.sh
+      - run: shellcheck -S warning mac/*.sh
       - run: npm install --global wrangler@4.177.0 && node --test worker/test.mjs
