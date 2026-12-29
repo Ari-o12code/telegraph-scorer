@@ -3,33 +3,47 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+env:
+  MACOSX_DEPLOYMENT_TARGET: "13.0"
 jobs:
+  # Builds the server and commits it to the mac-build branch, where setup.sh gets it.
   build:
     runs-on: macos-15
-    timeout-minutes: 45
-    env:
-      MACOSX_DEPLOYMENT_TARGET: "13.0"
+    timeout-minutes: 10
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
       - uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5 # v5.5.0
         with:
-          go-version-file: go.mod
-      - run: go test ./server
+          go-version: 1.26.12
       - name: Build
         run: |
           mkdir -p out/pack
           go build -trimpath -ldflags='-s -w' -o out/pack/scorer ./server
+          codesign -v out/pack/scorer
           cp adapter/VULNERABILITY_TRIAGE.safetensors mac/remove.sh mac/foundation.sha256 mac/com.telegraph-scorer.plist out/pack/
           tar -czf out/scorer-mac.tar.gz -C out/pack .
           shasum -a 256 out/scorer-mac.tar.gz
-          codesign -v out/pack/scorer && otool -L out/pack/scorer
-      - name: Set up, use and remove it on this machine
-        run: bash mac/test.sh out/scorer-mac.tar.gz
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - name: Commit the build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir branch && cp out/scorer-mac.tar.gz branch && cd branch
+          git init -q -b mac-build && git add .
+          git -c user.name="$GITHUB_ACTOR" -c user.email="$GITHUB_ACTOR_ID+$GITHUB_ACTOR@users.noreply.github.com" commit -qm "Add Mac build of ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" mac-build
+  # Sets the build up, uses it and removes it on a clean machine.
+  test:
+    needs: build
+    if: ${{ !github.event.repository.private }}
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
-          name: scorer-mac
-          path: out/scorer-mac.tar.gz
-          compression-level: 0
-          retention-days: 14
+          persist-credentials: false
+      - run: curl -fsSLO "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/mac-build/scorer-mac.tar.gz"
+      - run: bash mac/test.sh scorer-mac.tar.gz

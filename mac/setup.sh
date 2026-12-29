@@ -23,6 +23,7 @@ main() {
 
   umask 077
   mkdir -p "$dir/foundation"
+  chmod 700 "$dir"
   touch "$dir/.made-by-setup"
   # Which folders were missing, so that removal leaves the others alone.
   if [[ ! -d $HOME/Library/LaunchAgents ]]; then touch "$dir/.made-launchagents"; fi
